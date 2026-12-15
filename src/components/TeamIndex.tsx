@@ -63,7 +63,7 @@ export function TeamIndex() {
           <p className="eyebrow" style={{ textAlign: "center", marginBottom: 12 }}>
             People
           </p>
-          <h2 className="sf-team-heading">Leadership</h2>
+          <h2 className="sf-team-heading">Leadership &amp Directors</h2>
           <p className="sf-team-sub">{ABOUT_DATA.teamIntro}</p>
 
           <div className="sf-founders-grid">
