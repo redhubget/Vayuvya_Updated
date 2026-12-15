@@ -3,6 +3,15 @@ export interface SpecRow {
   value: string;
 }
 
+export interface TestingVideo {
+  youtubeId: string;
+  youtubeUrl: string;
+  title: string;
+  caption: string;
+  clipStart?: number;
+  clipEnd?: number;
+}
+
 export interface EngineProduct {
   slug: "100n" | "250n" | "400n";
   index: string;
@@ -24,6 +33,7 @@ export interface EngineProduct {
   specs: SpecRow[];
   highlights: string[];
   modelUrl?: string;
+  testingVideo?: TestingVideo;
 }
 
 export const ENGINE_PRODUCTS: EngineProduct[] = [
@@ -132,6 +142,14 @@ export const ENGINE_PRODUCTS: EngineProduct[] = [
       "17-part modular assembly engineered for rapid maintenance and field turnaround",
     ],
     modelUrl: "/models/vayu250.glb",
+    testingVideo: {
+      youtubeId: "IKIiZawsqno",
+      youtubeUrl: "https://youtu.be/IKIiZawsqno",
+      title: "VAYU 250N Bench & Hot-Fire Test Run",
+      caption: "Previewing an 8-second loop from the live engine test stand. Click to watch the full run on YouTube.",
+      clipStart: 0,
+      clipEnd: 8,
+    },
   },
   /* Uncomment 400N Micro Turbojet when ready to show on the website:
   {
