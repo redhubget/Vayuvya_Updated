@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TestingVideo } from "@/data/products";
 
 interface YTPlayer {
@@ -13,11 +13,15 @@ interface YTPlayer {
 
 interface YTNamespace {
   Player: new (
-    elementId: string,
+    element: HTMLElement | string,
     options: {
+      videoId?: string;
+      host?: string;
+      playerVars?: Record<string, string | number>;
       events?: {
         onReady?: (event: { target: YTPlayer }) => void;
         onStateChange?: (event: { data: number; target: YTPlayer }) => void;
+        onError?: (event: { data: number }) => void;
       };
     }
   ) => YTPlayer;
@@ -67,25 +71,50 @@ export function TestingVideoSection({
   video: TestingVideo;
   modelCode: string;
 }) {
-  const reactId = useId().replace(/:/g, "");
-  const iframeId = `yt-testing-${reactId}`;
   const clipStart = video.clipStart ?? 0;
   const clipEnd = video.clipEnd ?? 8;
   const clipDuration = Math.max(clipEnd - clipStart, 1);
 
   const [progress, setProgress] = useState(0);
+  const [isReady, setIsReady] = useState(false);
+  const [embedBlocked, setEmbedBlocked] = useState(false);
+  const hostRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YTPlayer | null>(null);
 
   useEffect(() => {
     let active = true;
     let pollTimer: number | undefined;
+    const host = hostRef.current;
 
     onYouTubeApiReady(() => {
-      if (!active || !window.YT?.Player) return;
+      if (!active || !host || !window.YT?.Player) return;
 
-      playerRef.current = new window.YT.Player(iframeId, {
+      host.innerHTML = "";
+      const mountEl = document.createElement("div");
+      host.appendChild(mountEl);
+
+      playerRef.current = new window.YT.Player(mountEl, {
+        videoId: video.youtubeId,
+        host: "https://www.youtube.com",
+        playerVars: {
+          autoplay: 1,
+          mute: 1,
+          controls: 0,
+          playsinline: 1,
+          rel: 0,
+          modestbranding: 1,
+          iv_load_policy: 3,
+          disablekb: 1,
+          fs: 0,
+          start: clipStart,
+          end: clipEnd,
+          enablejsapi: 1,
+          origin: window.location.origin,
+        },
         events: {
           onReady: (event) => {
+            if (!active) return;
+            setIsReady(true);
             event.target.mute();
             event.target.seekTo(clipStart, true);
             event.target.playVideo();
@@ -105,15 +134,34 @@ export function TestingVideoSection({
             }, 180);
           },
           onStateChange: (event) => {
+            const playingState = window.YT?.PlayerState?.PLAYING ?? 1;
             const endedState = window.YT?.PlayerState?.ENDED ?? 0;
+            if (event.data === playingState) {
+              setIsReady(true);
+            }
             if (event.data === endedState) {
               event.target.seekTo(clipStart, true);
               event.target.playVideo();
               setProgress(0);
             }
           },
+          onError: () => {
+            if (!active) return;
+            setEmbedBlocked(true);
+          },
         },
       });
+
+      const createdIframe = host.querySelector("iframe");
+      if (createdIframe) {
+        createdIframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+        createdIframe.setAttribute(
+          "allow",
+          "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        );
+        createdIframe.className = "testing-video-iframe";
+        createdIframe.title = video.title;
+      }
     });
 
     return () => {
@@ -125,14 +173,9 @@ export function TestingVideoSection({
         // Ignore cleanup errors if the iframe already unmounted.
       }
       playerRef.current = null;
+      if (host) host.innerHTML = "";
     };
-  }, [iframeId, clipStart, clipEnd, clipDuration]);
-
-  const embedSrc =
-    `https://www.youtube.com/embed/${video.youtubeId}` +
-    `?enablejsapi=1&autoplay=1&mute=1&controls=0&playsinline=1` +
-    `&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0` +
-    `&start=${clipStart}&end=${clipEnd}&loop=1&playlist=${video.youtubeId}`;
+  }, [video.youtubeId, video.title, clipStart, clipEnd, clipDuration]);
 
   return (
     <section className="band" id="testing-video">
@@ -174,14 +217,19 @@ export function TestingVideoSection({
 
       <div className="testing-video-card">
         <div className="testing-video-frame">
-          <iframe
-            id={iframeId}
-            src={embedSrc}
-            title={video.title}
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowFullScreen
-            className="testing-video-iframe"
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg`}
+            alt={video.title}
+            className="testing-video-thumb"
           />
+
+          {!embedBlocked && (
+            <div
+              ref={hostRef}
+              className={`testing-video-iframe-host${isReady ? " is-ready" : ""}`}
+            />
+          )}
 
           <a
             href={video.youtubeUrl}
@@ -194,7 +242,7 @@ export function TestingVideoSection({
             <div className="testing-video-badges">
               <span className="testing-video-pill">
                 <span className="testing-video-dot" aria-hidden="true" />
-                {clipDuration}s Preview Loop
+                {embedBlocked ? "YouTube Test Footage" : `${clipDuration}s Preview Loop`}
               </span>
               <span className="testing-video-cta-badge">
                 Open Full Video on YouTube ↗
