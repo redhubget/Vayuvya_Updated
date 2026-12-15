@@ -3180,6 +3180,29 @@ html.static-motion .journey,
   overflow: hidden;
 }
 
+.testing-video-thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.84) contrast(1.06);
+}
+
+.testing-video-iframe-host {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.35s var(--ease-out);
+}
+
+.testing-video-iframe-host.is-ready {
+  opacity: 1;
+}
+
 .testing-video-iframe {
   position: absolute;
   inset: 0;
