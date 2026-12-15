@@ -1254,6 +1254,118 @@ html.static-motion .journey,
   color: var(--fire);
 }
 
+/* Mobile Anatomy Deck */
+.mobile-anatomy {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .journey {
+    --journey-length: 390svh;
+  }
+
+  .site-header {
+    height: 68px;
+  }
+
+  .site-logo img {
+    width: 104px;
+    height: 52px;
+  }
+
+  .hero-copy {
+    --f: clamp(32px, 11.4vw, 60px);
+    --f2: clamp(24px, 8.6vw, 48px);
+    padding: 86px 20px 84px;
+  }
+
+  .hero-line--1 {
+    transform: translate3d(calc(-40vw * var(--exit)), 0, 0);
+  }
+
+  .hero-line--2 {
+    transform: translate3d(calc(40vw * var(--exit)), 0, 0);
+  }
+
+  .chapter {
+    left: 20px;
+    right: 20px;
+    max-width: none;
+    bottom: calc(68px + var(--bars));
+  }
+
+  .chapter--anatomy {
+    top: 84px;
+    bottom: auto;
+  }
+
+  .chapter h2 {
+    font-size: clamp(24px, 7.2vw, 34px);
+    margin-bottom: 8px;
+  }
+
+  .chapter p {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .callouts,
+  .part-targets {
+    display: none;
+  }
+
+  .mobile-anatomy {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 66px;
+    z-index: 9;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: opacity 0.25s ease;
+  }
+
+  .mobile-anatomy__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .mobile-anatomy__pill {
+    padding: 6px 10px;
+    border: 1px solid rgba(236, 232, 225, 0.2);
+    background: rgba(8, 11, 16, 0.85);
+    font-family: var(--font-secondary), "Rajdhani", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .mobile-anatomy__pill.is-active {
+    border-color: var(--fire);
+    background: rgba(255, 90, 28, 0.18);
+    color: var(--bone);
+  }
+
+  .mobile-anatomy__card {
+    background: rgba(8, 11, 16, 0.92);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(236, 232, 225, 0.2);
+    border-left: 2px solid var(--fire);
+    padding: 12px 14px;
+  }
+
+  .scene-tools {
+    left: 16px;
+    right: 16px;
+    bottom: 14px;
+  }
+}
+
 /* =========================================================
    HOMEPAGE: #beyond.about LIGHT BAND
    ========================================================= */
