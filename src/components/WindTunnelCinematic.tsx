@@ -33,10 +33,18 @@ export function WindTunnelCinematic() {
   const thrustRef = useRef<HTMLDivElement>(null);
   const calloutsRef = useRef<HTMLOListElement>(null);
   const targetsRef = useRef<HTMLDivElement>(null);
+  const mobileDeckRef = useRef<HTMLDivElement>(null);
   const hotPartRef = useRef<EnginePartKey | null>(null);
   const pinnedPartRef = useRef<EnginePartKey | null>(null);
 
   const [staticMotion, setStaticMotion] = useState(false);
+  const [mobilePartIdx, setMobilePartIdx] = useState(0);
+  const mobilePartIdxRef = useRef(0);
+
+  useEffect(() => {
+    mobilePartIdxRef.current = mobilePartIdx;
+    pinnedPartRef.current = ENGINE_PARTS[mobilePartIdx]?.key ?? null;
+  }, [mobilePartIdx]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -83,10 +91,8 @@ export function WindTunnelCinematic() {
     camera.position.set(0, 0.35, 7.2);
     camera.lookAt(0, 0, 0);
 
-    // Low ambient so self-shadows and metallic speculars have rich depth
     scene.add(new THREE.AmbientLight(0xd4e2ff, 0.18));
 
-    // Overhead key directional light with real soft shadow map
     const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.6);
     keyLight.position.set(-2.4, 5.5, 4.2);
     keyLight.castShadow = true;
@@ -109,7 +115,6 @@ export function WindTunnelCinematic() {
     fireUnder.position.set(2.4, -0.35, 0.7);
     scene.add(fireUnder);
 
-    // Precision aerospace wind-tunnel cradle (chamfered pylons + saddle mount + shadow deck)
     const standGroup = new THREE.Group();
     const standMat = new THREE.MeshStandardMaterial({
       color: 0x161b24,
@@ -252,6 +257,11 @@ export function WindTunnelCinematic() {
       const t = timeMs * 0.001;
       const p = scrollProgress;
 
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      const aspect = w / Math.max(1, h);
+      const isMobile = w < 768;
+
       const explodeIn = band(p, 0.16, 0.28);
       const explodeOut = band(p, 0.6, 0.72);
       const explode = explodeIn * (1 - explodeOut);
@@ -259,7 +269,7 @@ export function WindTunnelCinematic() {
       const ignition = band(p, 0.7, 0.86);
       fireUnder.intensity = ignition * 10.5;
 
-      // Dynamic multi-phase atmospheric background (Hero sky-tunnel -> Telemetry slate -> Hot-fire ignition)
+      // Dynamic multi-phase atmospheric background
       if (backdropRef.current) {
         const skyPhase = 1 - band(p, 0.16, 0.3);
         const studioPhase = band(p, 0.16, 0.3) * (1 - band(p, 0.64, 0.78));
@@ -274,7 +284,7 @@ export function WindTunnelCinematic() {
         const midB = Math.round(skyPhase * 124 + studioPhase * 74 + firePhase * 14);
 
         const glowX = 50 + Math.round(firePhase * 22);
-        const glowY = 44;
+        const glowY = isMobile ? 40 : 44;
 
         backdropRef.current.style.background = `
           radial-gradient(85% 65% at ${glowX}% ${glowY}%, rgba(${midR}, ${midG}, ${midB}, ${
@@ -287,25 +297,42 @@ export function WindTunnelCinematic() {
         );
       }
 
-      // Fade test stand cleanly away during exploded inspection
-      const standAlpha = clamp01(1 - explode * 1.45);
+      // Fade test stand away on mobile portrait or during exploded inspection
+      const standAlpha = isMobile ? 0 : clamp01(1 - explode * 1.45);
       standMat.opacity = standAlpha;
       shadowPlaneMat.opacity = 0.35 * standAlpha;
       standGroup.visible = standAlpha > 0.02;
 
       if (engine) {
-        engine.setExplodeAmount(explode, "horizontal");
+        // On portrait mobile, orient vertically during explosion so all parts stack comfortably without clipping left/right!
+        engine.setExplodeAmount(
+          explode,
+          isMobile ? "vertical" : "horizontal"
+        );
         engine.setIgnitionAmount(ignition, t);
 
-        const activePart = hotPartRef.current ?? pinnedPartRef.current;
-        engine.setHighlightPart(activePart);
+        const activePart = isMobile
+          ? (ENGINE_PARTS[mobilePartIdxRef.current]?.key ?? null)
+          : (hotPartRef.current ?? pinnedPartRef.current);
+        engine.setHighlightPart(explode > 0.12 ? activePart : null);
 
-        const baseYaw = lerp(-0.26, 0.08, explode) + ignition * 0.16;
-        const basePitch = lerp(0.16, 0.22, explode);
-        engine.pivot.rotation.y = baseYaw + pointerX * 0.06;
-        engine.pivot.rotation.x = basePitch - pointerY * 0.04;
-        engine.pivot.position.y =
-          Math.sin(t * 0.9) * (staticMotion ? 0 : 0.02) - explode * 0.06;
+        if (isMobile) {
+          // On narrow mobile portrait: angled 3/4 hero pose -> vertical exploded pose so it fills height cleanly!
+          const mobileRoll = lerp(Math.PI / 3.4, 0, explode);
+          engine.pivot.rotation.z = mobileRoll;
+          engine.pivot.rotation.y = lerp(-0.38, -0.25, explode) + ignition * 0.2;
+          engine.pivot.rotation.x = lerp(0.18, 0.14, explode);
+          engine.pivot.position.y =
+            Math.sin(t * 0.9) * (staticMotion ? 0 : 0.015) + explode * 0.42;
+        } else {
+          engine.pivot.rotation.z = Math.PI / 2;
+          const baseYaw = lerp(-0.26, 0.08, explode) + ignition * 0.16;
+          const basePitch = lerp(0.16, 0.22, explode);
+          engine.pivot.rotation.y = baseYaw + pointerX * 0.06;
+          engine.pivot.rotation.x = basePitch - pointerY * 0.04;
+          engine.pivot.position.y =
+            Math.sin(t * 0.9) * (staticMotion ? 0 : 0.02) - explode * 0.06;
+        }
 
         const spinSpeed = staticMotion ? 0 : 0.035 + ignition * 0.36;
         engine.spinningNodes.forEach((n) => {
@@ -313,12 +340,22 @@ export function WindTunnelCinematic() {
         });
       }
 
-      const w = stage.clientWidth;
-      const h = stage.clientHeight;
-      const isPortrait = w < 820;
-      const baseDist = isPortrait ? 9.4 : 7.0;
-      const explodeDist = isPortrait ? 13.2 : 9.8;
-      const targetZ = lerp(baseDist, explodeDist, explode) - ignition * 0.45;
+      // Compute aspect-aware camera distance so engine never clips horizontally on any phone or desktop
+      const tanHalfV = Math.tan(THREE.MathUtils.degToRad(27 / 2));
+      const tanHalfH = tanHalfV * Math.max(0.35, aspect);
+
+      let targetZ: number;
+      if (isMobile) {
+        const neededWidth = lerp(3.4, 2.35, explode);
+        const neededHeight = lerp(3.0, 7.6, explode);
+        const zW = neededWidth / 2 / tanHalfH;
+        const zH = neededHeight / 2 / tanHalfV;
+        targetZ = Math.max(zW, zH, 7.8) - ignition * 0.4;
+      } else {
+        const neededWidth = lerp(4.2, 6.4, explode);
+        const zW = neededWidth / 2 / tanHalfH;
+        targetZ = Math.max(7.0, zW) - ignition * 0.45;
+      }
       camera.position.z += (targetZ - camera.position.z) * 0.1;
 
       renderer?.render(scene, camera);
@@ -336,6 +373,12 @@ export function WindTunnelCinematic() {
       }
 
       const calloutVis = band(p, 0.27, 0.33) * (1 - band(p, 0.56, 0.62));
+      if (mobileDeckRef.current) {
+        mobileDeckRef.current.style.opacity = isMobile ? calloutVis.toFixed(3) : "0";
+        mobileDeckRef.current.style.pointerEvents =
+          isMobile && calloutVis > 0.2 ? "auto" : "none";
+      }
+
       const svgEl = svgRef.current;
       const lines = svgEl?.querySelectorAll("line");
       const circles = svgEl?.querySelectorAll("circle");
@@ -346,67 +389,104 @@ export function WindTunnelCinematic() {
         engine.pivot.updateMatrixWorld(true);
         camera.updateMatrixWorld(true);
 
-        const topSlots = [0.13, 0.37, 0.63, 0.87];
-        const botSlots = [0.15, 0.39, 0.62, 0.86];
-        let topIdx = 0;
-        let botIdx = 0;
+        if (isMobile) {
+          // On mobile: draw single clean leader line from active 3D component to bottom mobile deck!
+          const activePart = ENGINE_PARTS[mobilePartIdxRef.current] ?? ENGINE_PARTS[0];
+          ENGINE_PARTS.forEach((part, i) => {
+            const card = calloutItems?.[i];
+            if (card) {
+              card.style.setProperty("--show", "0");
+              card.style.pointerEvents = "none";
+            }
+            const btn = targetBtns?.[i];
+            if (btn) {
+              btn.style.pointerEvents = "none";
+              btn.style.opacity = "0";
+            }
 
-        ENGINE_PARTS.forEach((part, i) => {
-          const anchor = engine!.anchors[part.key];
-          anchor.getWorldPosition(tmpVec);
-          tmpVec.project(camera);
+            const line = lines?.[i];
+            const circle = circles?.[i];
+            if (!line || !circle) return;
 
-          const px = (tmpVec.x * 0.5 + 0.5) * w;
-          const py = (-tmpVec.y * 0.5 + 0.5) * h;
+            if (part.key === activePart.key && calloutVis > 0.05) {
+              const anchor = engine!.anchors[part.key];
+              anchor.getWorldPosition(tmpVec);
+              tmpVec.project(camera);
+              const px = (tmpVec.x * 0.5 + 0.5) * w;
+              const py = (-tmpVec.y * 0.5 + 0.5) * h;
 
-          const above = i % 2 === 0;
-          const slotFrac = above
-            ? topSlots[topIdx++ % 4]
-            : botSlots[botIdx++ % 4];
+              circle.setAttribute("cx", px.toFixed(1));
+              circle.setAttribute("cy", py.toFixed(1));
+              circle.setAttribute("opacity", calloutVis.toFixed(3));
 
-          const cardW = isPortrait ? 156 : 206;
-          const margin = cardW / 2 + 18;
-          const cardX = isPortrait
-            ? Math.max(margin, Math.min(w - margin, (i % 2 === 0 ? 0.26 : 0.74) * w))
-            : Math.max(margin, Math.min(w - margin, slotFrac * w));
+              line.setAttribute("x1", px.toFixed(1));
+              line.setAttribute("y1", py.toFixed(1));
+              line.setAttribute("x2", (w / 2).toFixed(1));
+              line.setAttribute("y2", Math.max(h * 0.62, h - 224).toFixed(1));
+              line.setAttribute("opacity", calloutVis.toFixed(3));
+            } else {
+              circle.setAttribute("opacity", "0");
+              line.setAttribute("opacity", "0");
+            }
+          });
+        } else {
+          const topSlots = [0.13, 0.37, 0.63, 0.87];
+          const botSlots = [0.15, 0.39, 0.62, 0.86];
+          let topIdx = 0;
+          let botIdx = 0;
 
-          const cardY = isPortrait
-            ? 88 + Math.floor(i / 2) * (h * 0.17)
-            : above
+          ENGINE_PARTS.forEach((part, i) => {
+            const anchor = engine!.anchors[part.key];
+            anchor.getWorldPosition(tmpVec);
+            tmpVec.project(camera);
+
+            const px = (tmpVec.x * 0.5 + 0.5) * w;
+            const py = (-tmpVec.y * 0.5 + 0.5) * h;
+
+            const above = i % 2 === 0;
+            const slotFrac = above
+              ? topSlots[topIdx++ % 4]
+              : botSlots[botIdx++ % 4];
+
+            const cardW = 206;
+            const margin = cardW / 2 + 18;
+            const cardX = Math.max(margin, Math.min(w - margin, slotFrac * w));
+            const cardY = above
               ? Math.max(88, Math.min(h * 0.22, py - 150))
               : Math.min(h - 148, Math.max(h * 0.67, py + 115));
 
-          const card = calloutItems?.[i];
-          if (card) {
-            card.style.left = `${cardX.toFixed(1)}px`;
-            card.style.top = `${cardY.toFixed(1)}px`;
-            card.style.setProperty("--show", calloutVis.toFixed(3));
-            card.style.pointerEvents = calloutVis > 0.2 ? "auto" : "none";
-          }
+            const card = calloutItems?.[i];
+            if (card) {
+              card.style.left = `${cardX.toFixed(1)}px`;
+              card.style.top = `${cardY.toFixed(1)}px`;
+              card.style.setProperty("--show", calloutVis.toFixed(3));
+              card.style.pointerEvents = calloutVis > 0.2 ? "auto" : "none";
+            }
 
-          const btn = targetBtns?.[i];
-          if (btn) {
-            btn.style.left = `${px.toFixed(1)}px`;
-            btn.style.top = `${py.toFixed(1)}px`;
-            btn.style.pointerEvents = calloutVis > 0.2 ? "auto" : "none";
-            btn.style.opacity = calloutVis > 0.2 ? "1" : "0";
-          }
+            const btn = targetBtns?.[i];
+            if (btn) {
+              btn.style.left = `${px.toFixed(1)}px`;
+              btn.style.top = `${py.toFixed(1)}px`;
+              btn.style.pointerEvents = calloutVis > 0.2 ? "auto" : "none";
+              btn.style.opacity = calloutVis > 0.2 ? "1" : "0";
+            }
 
-          const line = lines?.[i];
-          const circle = circles?.[i];
-          if (line && circle) {
-            const cardH = card?.offsetHeight || 84;
-            circle.setAttribute("cx", px.toFixed(1));
-            circle.setAttribute("cy", py.toFixed(1));
-            circle.setAttribute("opacity", calloutVis.toFixed(3));
+            const line = lines?.[i];
+            const circle = circles?.[i];
+            if (line && circle) {
+              const cardH = card?.offsetHeight || 84;
+              circle.setAttribute("cx", px.toFixed(1));
+              circle.setAttribute("cy", py.toFixed(1));
+              circle.setAttribute("opacity", calloutVis.toFixed(3));
 
-            line.setAttribute("x1", px.toFixed(1));
-            line.setAttribute("y1", py.toFixed(1));
-            line.setAttribute("x2", cardX.toFixed(1));
-            line.setAttribute("y2", (above ? cardY + cardH : cardY).toFixed(1));
-            line.setAttribute("opacity", calloutVis.toFixed(3));
-          }
-        });
+              line.setAttribute("x1", px.toFixed(1));
+              line.setAttribute("y1", py.toFixed(1));
+              line.setAttribute("x2", cardX.toFixed(1));
+              line.setAttribute("y2", (above ? cardY + cardH : cardY).toFixed(1));
+              line.setAttribute("opacity", calloutVis.toFixed(3));
+            }
+          });
+        }
       }
 
       if (ctx) {
@@ -505,6 +585,8 @@ export function WindTunnelCinematic() {
     syncHotDom();
   };
 
+  const activeMobilePart = ENGINE_PARTS[mobilePartIdx] ?? ENGINE_PARTS[0];
+
   return (
     <section
       ref={sectionRef}
@@ -544,8 +626,8 @@ export function WindTunnelCinematic() {
         >
           <h2>Anatomy of thrust.</h2>
           <p>
-            Every major assembly separated — hover or click any component below
-            to inspect its role.
+            Every major assembly separated — hover or tap any component to
+            inspect its role.
           </p>
         </div>
 
@@ -593,6 +675,38 @@ export function WindTunnelCinematic() {
             </li>
           ))}
         </ol>
+
+        {/* Mobile Bottom Anatomy Deck (clean single card + 8-part pill selector) */}
+        <div
+          ref={mobileDeckRef}
+          className="mobile-anatomy"
+          style={{ opacity: 0, pointerEvents: "none" }}
+        >
+          <div className="mobile-anatomy__pills" role="tablist" aria-label="Engine parts">
+            {ENGINE_PARTS.map((part, idx) => (
+              <button
+                key={`mob-${part.index}`}
+                type="button"
+                role="tab"
+                aria-selected={idx === mobilePartIdx}
+                className={`mobile-anatomy__pill ${
+                  idx === mobilePartIdx ? "is-active" : ""
+                }`}
+                onClick={() => setMobilePartIdx(idx)}
+              >
+                {part.index} · {part.name.split(" ")[0]}
+              </button>
+            ))}
+          </div>
+
+          <div className="mobile-anatomy__card">
+            <div className="callout__head">
+              <span className="callout__idx">{activeMobilePart.index}</span>
+              <span className="callout__title">{activeMobilePart.name}</span>
+            </div>
+            <p className="callout__desc">{activeMobilePart.description}</p>
+          </div>
+        </div>
 
         <div
           ref={thrustRef}
