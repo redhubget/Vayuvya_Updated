@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ENGINE_PRODUCTS } from "@/data/products";
 import { EngineModelViewer } from "@/components/EngineModelViewer";
+import { TestingVideoSection } from "@/components/TestingVideoSection";
 
 export function generateStaticParams() {
   return ENGINE_PRODUCTS.map((p) => ({ slug: p.slug }));
@@ -172,6 +173,13 @@ export default async function EngineDetailPage({
           ))}
         </div>
       </section>
+
+      {product.testingVideo && (
+        <TestingVideoSection
+          video={product.testingVideo}
+          modelCode={product.modelCode}
+        />
+      )}
 
       <section className="band band--graphite">
         <div
