@@ -59,7 +59,7 @@ export const ABOUT_DATA = {
   leadership: [
     {
       name: "Dhanush D B",
-      role: "Co-Founder & Leadership",
+      role: "Co-Founder & CEO",
       linkedin: "https://www.linkedin.com/in/dhanush-d-b-434485152/",
       photo: "/images/team/dhanush.webp",
       initials: "DB",
@@ -67,7 +67,7 @@ export const ABOUT_DATA = {
     },
     {
       name: "Raghavendra",
-      role: "Co-Founder & Leadership",
+      role: "Co-Founder & CPO",
       linkedin: "https://www.linkedin.com/in/raghavendra-g-link/",
       photo: "/images/team/raghavendra.webp",
       initials: "RG",
@@ -75,7 +75,7 @@ export const ABOUT_DATA = {
     },
     {
       name: "Prashanth Raghu",
-      role: "Co-Founder & Leadership",
+      role: "Co-Founder & CSO",
       linkedin: "https://www.linkedin.com/in/prashanthraghu/",
       photo: "/images/team/prashanth.webp",
       initials: "PR",
