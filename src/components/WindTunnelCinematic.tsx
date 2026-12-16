@@ -740,7 +740,7 @@ export function WindTunnelCinematic() {
         >
           <h2>Thrust.</h2>
           <p>
-            *BUILT IN INDIA. ENGINEERED FOR THE WORLD.
+            BUILT IN INDIA. ENGINEERED FOR THE WORLD.
           </p>
         </div>
 
