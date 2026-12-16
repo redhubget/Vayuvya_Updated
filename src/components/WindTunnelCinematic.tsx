@@ -740,8 +740,7 @@ export function WindTunnelCinematic() {
         >
           <h2>Thrust.</h2>
           <p>
-            Technically validated by the GTRE expert panel. Now working with
-            DRDO on next-generation M.A.L.E UAVs.
+            *BUILT IN INDIA. ENGINEERED FOR THE WORLD.
           </p>
         </div>
 
