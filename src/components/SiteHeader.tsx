@@ -207,16 +207,27 @@ export function SiteHeader() {
           </Link>
         </nav>
 
-        <button
-          type="button"
-          className="menu-toggle cursor-target"
-          aria-expanded={drawerOpen}
-          aria-controls="site-menu"
-          data-cursor-label="Menu"
-          onClick={() => setDrawerOpen(true)}
-        >
-          Menu
-        </button>
+        <div className="mobile-header-actions">
+          <Link
+            href="/contact/"
+            className="mobile-cta cursor-target"
+            data-cursor-label="Contact"
+          >
+            Explore Vayu <span aria-hidden="true">↗</span>
+          </Link>
+          <button
+            type="button"
+            className="menu-toggle cursor-target"
+            aria-label="Open menu"
+            aria-expanded={drawerOpen}
+            aria-controls="site-menu"
+            data-cursor-label="Menu"
+            onClick={() => setDrawerOpen(true)}
+          >
+            <span />
+            <span />
+          </button>
+        </div>
       </header>
 
       {/* Desktop Products Mega Dropdown (opens on hover & keyboard focus) */}
