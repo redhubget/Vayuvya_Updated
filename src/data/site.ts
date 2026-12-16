@@ -111,8 +111,6 @@ export const HOME_KPIS = [
 
 export const PROOF_ITEMS = [
   "Elevate 2026 winner",
-  "Validated by the GTRE expert panel",
-  "DRDO collaboration · M.A.L.E UAV",
   "Presented to the Director General of DRDO",
   "InSpace-validated satellite design",
   "Elevate 2025 finalist",
