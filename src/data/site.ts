@@ -90,22 +90,22 @@ export const ENGINE_PARTS = [
 
 export const HOME_KPIS = [
   {
-    target: 100,
+    target: 88,
     unit: "%",
     label: "Indigenous technology",
-    sub: "No foreign dependencies",
+    sub: "Minimal dependencies",
   },
   {
-    target: 110000,
+    target: 117000,
     unit: "rpm",
     label: "Maximum speed",
     sub: "250 N micro turbojet",
   },
   {
-    target: 340,
-    unit: "°C",
-    label: "Thermal endurance",
-    sub: "On off-the-shelf aluminium",
+    target: 22.5,
+    unit: "kgf",
+    label: "MEASURED THRUST",
+    sub: "Actual ground test performance",
   },
 ];
 
