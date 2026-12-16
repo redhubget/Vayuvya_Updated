@@ -269,67 +269,73 @@ export function WindTunnelCinematic() {
       const ignition = band(p, 0.7, 0.86);
       fireUnder.intensity = ignition * 10.5;
 
-      // Dynamic multi-phase atmospheric background
+      // Dynamic black-to-gray studio gradient across hero & anatomy phases
       if (backdropRef.current) {
         const skyPhase = 1 - band(p, 0.16, 0.3);
         const studioPhase = band(p, 0.16, 0.3) * (1 - band(p, 0.64, 0.78));
         const firePhase = band(p, 0.64, 0.82);
 
-        const topR = Math.round(skyPhase * 14 + studioPhase * 18 + firePhase * 32);
-        const topG = Math.round(skyPhase * 36 + studioPhase * 28 + firePhase * 14);
-        const topB = Math.round(skyPhase * 74 + studioPhase * 48 + firePhase * 12);
+        const topR = Math.round(skyPhase * 28 + studioPhase * 34 + firePhase * 36);
+        const topG = Math.round(skyPhase * 30 + studioPhase * 37 + firePhase * 24);
+        const topB = Math.round(skyPhase * 35 + studioPhase * 42 + firePhase * 22);
 
-        const midR = Math.round(skyPhase * 28 + studioPhase * 30 + firePhase * 108);
-        const midG = Math.round(skyPhase * 66 + studioPhase * 46 + firePhase * 38);
-        const midB = Math.round(skyPhase * 124 + studioPhase * 74 + firePhase * 14);
+        const midR = Math.round(skyPhase * 76 + studioPhase * 92 + firePhase * 96);
+        const midG = Math.round(skyPhase * 80 + studioPhase * 96 + firePhase * 62);
+        const midB = Math.round(skyPhase * 88 + studioPhase * 104 + firePhase * 50);
 
         const glowX = 50 + Math.round(firePhase * 22);
-        const glowY = isMobile ? 40 : 44;
+        const glowY = isMobile ? 48 - Math.round(explode * 6) : 44;
 
-        backdropRef.current.style.background = `
-          radial-gradient(85% 65% at ${glowX}% ${glowY}%, rgba(${midR}, ${midG}, ${midB}, ${
-            0.58 + firePhase * 0.28
-          }), rgba(${topR}, ${topG}, ${topB}, 0.92) 56%, #070a10 100%)
+        backdropRef.current.style.background = isMobile
+          ? `
+          radial-gradient(94% 34% at ${glowX}% ${glowY}%, rgba(${midR}, ${midG}, ${midB}, ${
+            0.56 + firePhase * 0.24
+          }), rgba(${topR}, ${topG}, ${topB}, 0.88) 50%, #060708 82%),
+          linear-gradient(180deg, #060708 0%, #1c1f25 50%, #060708 100%)
+        `
+          : `
+          radial-gradient(82% 62% at ${glowX}% ${glowY}%, rgba(${midR}, ${midG}, ${midB}, ${
+            0.54 + firePhase * 0.24
+          }), rgba(${topR}, ${topG}, ${topB}, 0.92) 56%, #07080a 100%),
+          linear-gradient(180deg, #060708 0%, #23262c 52%, #08090b 100%)
         `;
         backdropRef.current.style.setProperty(
           "--grid-alpha",
-          (studioPhase * 0.16).toFixed(3)
+          (studioPhase * 0.14).toFixed(3)
         );
       }
 
-      // Fade test stand away on mobile portrait or during exploded inspection
-      const standAlpha = isMobile ? 0 : clamp01(1 - explode * 1.45);
+      // Fade test stand smoothly during exploded inspection (visible in hero & thrust like CloudFront)
+      const standAlpha = clamp01(1 - explode * 1.45);
       standMat.opacity = standAlpha;
       shadowPlaneMat.opacity = 0.35 * standAlpha;
       standGroup.visible = standAlpha > 0.02;
 
       if (engine) {
-        // On portrait mobile, orient vertically during explosion so all parts stack comfortably without clipping left/right!
-        engine.setExplodeAmount(
-          explode,
-          isMobile ? "vertical" : "horizontal"
-        );
+        engine.setExplodeAmount(explode, "horizontal");
         engine.setIgnitionAmount(ignition, t);
 
         const activePart = isMobile
-          ? (ENGINE_PARTS[mobilePartIdxRef.current]?.key ?? null)
+          ? (hotPartRef.current ??
+            pinnedPartRef.current ??
+            ENGINE_PARTS[mobilePartIdxRef.current]?.key ??
+            null)
           : (hotPartRef.current ?? pinnedPartRef.current);
         engine.setHighlightPart(explode > 0.12 ? activePart : null);
 
+        engine.pivot.rotation.z = Math.PI / 2;
         if (isMobile) {
-          // On narrow mobile portrait: angled 3/4 hero pose -> vertical exploded pose so it fills height cleanly!
-          const mobileRoll = lerp(Math.PI / 3.4, 0, explode);
-          engine.pivot.rotation.z = mobileRoll;
-          engine.pivot.rotation.y = lerp(-0.38, -0.25, explode) + ignition * 0.2;
-          engine.pivot.rotation.x = lerp(0.18, 0.14, explode);
+          const baseYaw = lerp(-0.18, 0.04, explode) + ignition * 0.14;
+          const basePitch = lerp(0.14, 0.18, explode);
+          engine.pivot.rotation.y = baseYaw;
+          engine.pivot.rotation.x = basePitch;
+          engine.pivot.position.x = -ignition * 0.55;
           engine.pivot.position.y =
-            Math.sin(t * 0.9) * (staticMotion ? 0 : 0.015) + explode * 0.42;
+            Math.sin(t * 0.9) * (staticMotion ? 0 : 0.015) + explode * 0.72;
         } else {
-          engine.pivot.rotation.z = Math.PI / 2;
-          const baseYaw = lerp(-0.26, 0.08, explode) + ignition * 0.16;
-          const basePitch = lerp(0.16, 0.22, explode);
-          engine.pivot.rotation.y = baseYaw + pointerX * 0.06;
-          engine.pivot.rotation.x = basePitch - pointerY * 0.04;
+          engine.pivot.rotation.y = lerp(-0.26, 0.08, explode) + ignition * 0.16 + pointerX * 0.06;
+          engine.pivot.rotation.x = lerp(0.16, 0.22, explode) - pointerY * 0.04;
+          engine.pivot.position.x = 0;
           engine.pivot.position.y =
             Math.sin(t * 0.9) * (staticMotion ? 0 : 0.02) - explode * 0.06;
         }
@@ -340,21 +346,19 @@ export function WindTunnelCinematic() {
         });
       }
 
-      // Compute aspect-aware camera distance so engine never clips horizontally on any phone or desktop
+      // Compute aspect-aware camera distance so full 8.4-unit exploded assembly stays inside screen
       const tanHalfV = Math.tan(THREE.MathUtils.degToRad(27 / 2));
       const tanHalfH = tanHalfV * Math.max(0.35, aspect);
 
       let targetZ: number;
       if (isMobile) {
-        const neededWidth = lerp(3.4, 2.35, explode);
-        const neededHeight = lerp(3.0, 7.6, explode);
+        const neededWidth = lerp(4.4, 9.2, explode) + ignition * 1.15;
         const zW = neededWidth / 2 / tanHalfH;
-        const zH = neededHeight / 2 / tanHalfV;
-        targetZ = Math.max(zW, zH, 7.8) - ignition * 0.4;
+        targetZ = Math.max(7.6, zW);
       } else {
-        const neededWidth = lerp(4.2, 6.4, explode);
+        const neededWidth = lerp(4.4, 8.9, explode);
         const zW = neededWidth / 2 / tanHalfH;
-        targetZ = Math.max(7.0, zW) - ignition * 0.45;
+        targetZ = Math.max(7.2, zW) - ignition * 0.45;
       }
       camera.position.z += (targetZ - camera.position.z) * 0.1;
 
@@ -390,43 +394,59 @@ export function WindTunnelCinematic() {
         camera.updateMatrixWorld(true);
 
         if (isMobile) {
-          // On mobile: draw single clean leader line from active 3D component to bottom mobile deck!
-          const activePart = ENGINE_PARTS[mobilePartIdxRef.current] ?? ENGINE_PARTS[0];
-          ENGINE_PARTS.forEach((part, i) => {
-            const card = calloutItems?.[i];
+          // Match CloudFront mobile: project parts left-to-right first so leader lines never cross
+          const upperSlots = [0.12, 0.37, 0.63, 0.88];
+          const lowerSlots = [0.14, 0.39, 0.64, 0.88];
+          const projected = ENGINE_PARTS.map((part, idx) => {
+            const anchor = engine!.anchors[part.key];
+            anchor.getWorldPosition(tmpVec);
+            tmpVec.project(camera);
+            return {
+              idx,
+              px: Math.max(16, Math.min(w - 16, (tmpVec.x * 0.5 + 0.5) * w)),
+              py: (-tmpVec.y * 0.5 + 0.5) * h,
+            };
+          }).sort((a, b) => a.px - b.px);
+
+          let upperIdx = 0;
+          let lowerIdx = 0;
+          projected.forEach(({ idx, px, py }, sortedPos) => {
+            const isUpper = sortedPos % 2 === 0;
+            const slotFrac = isUpper
+              ? upperSlots[upperIdx++ % 4]
+              : lowerSlots[lowerIdx++ % 4];
+            const cardX = Math.max(42, Math.min(w - 42, slotFrac * w));
+            const cardY = isUpper ? Math.round(h * 0.505) : Math.round(h * 0.59);
+
+            const card = calloutItems?.[idx];
             if (card) {
-              card.style.setProperty("--show", "0");
-              card.style.pointerEvents = "none";
+              card.style.left = `${cardX.toFixed(1)}px`;
+              card.style.top = `${cardY.toFixed(1)}px`;
+              card.style.setProperty("--show", calloutVis.toFixed(3));
+              card.style.pointerEvents = calloutVis > 0.2 ? "auto" : "none";
             }
-            const btn = targetBtns?.[i];
+
+            const btn = targetBtns?.[idx];
             if (btn) {
-              btn.style.pointerEvents = "none";
-              btn.style.opacity = "0";
+              const clampedPx = Math.max(24, Math.min(w - 24, px));
+              btn.style.left = `${clampedPx.toFixed(1)}px`;
+              btn.style.top = `${py.toFixed(1)}px`;
+              btn.style.pointerEvents = calloutVis > 0.2 ? "auto" : "none";
+              btn.style.opacity = calloutVis > 0.2 ? "1" : "0";
             }
 
-            const line = lines?.[i];
-            const circle = circles?.[i];
-            if (!line || !circle) return;
-
-            if (part.key === activePart.key && calloutVis > 0.05) {
-              const anchor = engine!.anchors[part.key];
-              anchor.getWorldPosition(tmpVec);
-              tmpVec.project(camera);
-              const px = (tmpVec.x * 0.5 + 0.5) * w;
-              const py = (-tmpVec.y * 0.5 + 0.5) * h;
-
+            const line = lines?.[idx];
+            const circle = circles?.[idx];
+            if (line && circle) {
               circle.setAttribute("cx", px.toFixed(1));
               circle.setAttribute("cy", py.toFixed(1));
               circle.setAttribute("opacity", calloutVis.toFixed(3));
 
               line.setAttribute("x1", px.toFixed(1));
               line.setAttribute("y1", py.toFixed(1));
-              line.setAttribute("x2", (w / 2).toFixed(1));
-              line.setAttribute("y2", Math.max(h * 0.62, h - 224).toFixed(1));
+              line.setAttribute("x2", cardX.toFixed(1));
+              line.setAttribute("y2", cardY.toFixed(1));
               line.setAttribute("opacity", calloutVis.toFixed(3));
-            } else {
-              circle.setAttribute("opacity", "0");
-              line.setAttribute("opacity", "0");
             }
           });
         } else {
@@ -506,7 +526,7 @@ export function WindTunnelCinematic() {
             0,
             ignition > 0.4
               ? "rgba(255, 115, 50, 0.08)"
-              : "rgba(145, 188, 248, 0.075)"
+              : "rgba(200, 206, 216, 0.065)"
           );
           g.addColorStop(1, "rgba(8, 9, 11, 0)");
           ctx.fillStyle = g;
@@ -524,12 +544,12 @@ export function WindTunnelCinematic() {
           const sy = pt.y * h;
           const len = pt.len * w * (1 + ignition * 0.7);
           const grad = ctx.createLinearGradient(sx - len, sy, sx, sy);
-          grad.addColorStop(0, "rgba(169, 195, 234, 0)");
+          grad.addColorStop(0, "rgba(205, 210, 218, 0)");
           grad.addColorStop(
             1,
             ignition > 0.4
               ? `rgba(255, 145, 74, ${(pt.alpha * 1.6).toFixed(3)})`
-              : `rgba(169, 205, 255, ${pt.alpha.toFixed(3)})`
+              : `rgba(215, 220, 228, ${pt.alpha.toFixed(3)})`
           );
           ctx.strokeStyle = grad;
           ctx.lineWidth = 1.15;
@@ -582,6 +602,17 @@ export function WindTunnelCinematic() {
 
   const togglePin = (key: EnginePartKey) => {
     pinnedPartRef.current = pinnedPartRef.current === key ? null : key;
+    const idx = ENGINE_PARTS.findIndex((p) => p.key === key);
+    if (idx >= 0) setMobilePartIdx(idx);
+    syncHotDom();
+  };
+
+  const selectMobilePart = (idx: number) => {
+    const part = ENGINE_PARTS[idx];
+    if (!part) return;
+    setMobilePartIdx(idx);
+    pinnedPartRef.current = part.key;
+    hotPartRef.current = null;
     syncHotDom();
   };
 
@@ -658,47 +689,41 @@ export function WindTunnelCinematic() {
         </div>
 
         <ol ref={calloutsRef} className="callouts" aria-label="Engine anatomy">
-          {ENGINE_PARTS.map((part) => (
+          {ENGINE_PARTS.map((part, idx) => (
             <li
               key={part.index}
               className="callout cursor-target"
               data-cursor-label={part.cursorLabel}
               onMouseEnter={() => setHot(part.key)}
               onMouseLeave={() => setHot(null)}
-              onClick={() => togglePin(part.key)}
+              onClick={() => selectMobilePart(idx)}
             >
               <div className="callout__head">
                 <span className="callout__idx">{part.index}</span>
-                <span className="callout__title">{part.name}</span>
+                <span className="callout__title callout__title--full">{part.name}</span>
+                <span className="callout__title callout__title--short">
+                  {part.key === "casing"
+                    ? "Casing"
+                    : part.key === "turbine"
+                    ? "Turbine"
+                    : part.key === "nozzle"
+                    ? "Nozzle"
+                    : part.key === "intake"
+                    ? "Intake"
+                    : part.name}
+                </span>
               </div>
               <p className="callout__desc">{part.description}</p>
             </li>
           ))}
         </ol>
 
-        {/* Mobile Bottom Anatomy Deck (clean single card + 8-part pill selector) */}
+        {/* Mobile Bottom Active Component Detail Card (updated by tapping any leader-line callout) */}
         <div
           ref={mobileDeckRef}
           className="mobile-anatomy"
           style={{ opacity: 0, pointerEvents: "none" }}
         >
-          <div className="mobile-anatomy__pills" role="tablist" aria-label="Engine parts">
-            {ENGINE_PARTS.map((part, idx) => (
-              <button
-                key={`mob-${part.index}`}
-                type="button"
-                role="tab"
-                aria-selected={idx === mobilePartIdx}
-                className={`mobile-anatomy__pill ${
-                  idx === mobilePartIdx ? "is-active" : ""
-                }`}
-                onClick={() => setMobilePartIdx(idx)}
-              >
-                {part.index} · {part.name.split(" ")[0]}
-              </button>
-            ))}
-          </div>
-
           <div className="mobile-anatomy__card">
             <div className="callout__head">
               <span className="callout__idx">{activeMobilePart.index}</span>
@@ -715,7 +740,8 @@ export function WindTunnelCinematic() {
         >
           <h2>Thrust.</h2>
           <p>
-            BUILT IN INDIA. ENGINEERED FOR THE WORLD
+            Technically validated by the GTRE expert panel. Now working with
+            DRDO on next-generation M.A.L.E UAVs.
           </p>
         </div>
 
